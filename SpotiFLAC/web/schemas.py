@@ -107,6 +107,22 @@ class JobFile(BaseModel):
     size_bytes: int
 
 
+class JobTrackStatus(BaseModel):
+    id: str
+    title: str
+    artists: str = ""
+    album: str = ""
+    status: str = "queued"
+    downloaded_bytes: int = 0
+    total_size_bytes: int = 0
+    progress_percent: float = 0.0
+    speed_bytes_per_second: int = 0
+    error: str = ""
+    file_available: bool = False
+    file_name: str = ""
+    file_size_bytes: int = 0
+
+
 class JobStatusResponse(BaseModel):
     id: str
     status: Literal["queued", "running", "completed", "failed", "cancelled"]
@@ -125,8 +141,8 @@ class JobStatusResponse(BaseModel):
     files_deleted: bool = False
     progress: dict[str, Any] = Field(default_factory=dict)
     files: list[JobFile] = Field(default_factory=list)
+    tracks: list[JobTrackStatus] = Field(default_factory=list)
 
 
 class TokenPayload(BaseModel):
     token: str
-

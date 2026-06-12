@@ -76,7 +76,10 @@ export function downloadUrl(jobId: string, token: string) {
   return `${API_BASE}/api/jobs/${jobId}/download?token=${encodeURIComponent(token)}`;
 }
 
+export function trackDownloadUrl(jobId: string, trackId: string, token: string) {
+  return `${API_BASE}/api/jobs/${jobId}/tracks/${encodeURIComponent(trackId)}/download?token=${encodeURIComponent(token)}`;
+}
+
 export function eventsUrl(jobId: string, token: string) {
   return `${API_BASE}/api/jobs/${jobId}/events?token=${encodeURIComponent(token)}`;
 }
-

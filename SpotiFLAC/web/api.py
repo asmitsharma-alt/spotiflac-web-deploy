@@ -18,6 +18,7 @@ from .schemas import (
     CreateJobRequest,
     CreateJobResponse,
     JobStatusResponse,
+    JobTrackStatus,
     MetadataRequest,
     MetadataResponse,
     SearchResponse,
@@ -60,6 +61,81 @@ def require_token(job: dict, token: str) -> None:
         raise HTTPException(status_code=403, detail="Invalid job token")
 
 
+def _bytes_from_mb(value: object) -> int:
+    try:
+        return max(0, int(float(value or 0) * 1024 * 1024))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _progress_item_map(job: dict) -> dict[str, dict]:
+    items = job.get("progress", {}).get("queue", [])
+    result = {}
+    for item in (items if isinstance(items, list) else []):
+        if not isinstance(item, dict):
+            continue
+        for key in (item.get("id"), item.get("spotify_id")):
+            if key:
+                result[str(key)] = item
+    return result
+
+
+def _safe_track_file(job: dict, track_id: str) -> Path | None:
+    if job.get("files_deleted"):
+        return None
+    item = _progress_item_map(job).get(track_id)
+    if not item or not item.get("file_path"):
+        return None
+    file_path = Path(str(item["file_path"]))
+    base_dir = (jobs.jobs_dir / job["id"] / "work").resolve()
+    try:
+        resolved = file_path.resolve()
+        resolved.relative_to(base_dir)
+    except (OSError, ValueError):
+        return None
+    return resolved if resolved.is_file() else None
+
+
+def _track_status_payload(job: dict) -> list[JobTrackStatus]:
+    progress_items = _progress_item_map(job)
+    tracks = []
+    for raw_track in job.get("tracks", []):
+        if not isinstance(raw_track, dict):
+            continue
+        track_id = str(raw_track.get("id") or raw_track.get("external_url") or "")
+        if not track_id:
+            continue
+        item = progress_items.get(track_id, {})
+        status = str(item.get("status") or "queued")
+        downloaded_bytes = _bytes_from_mb(item.get("progress"))
+        total_size_bytes = _bytes_from_mb(item.get("total_size"))
+        if status == "completed" and total_size_bytes == 0:
+            total_size_bytes = downloaded_bytes
+        percent = 0.0
+        if total_size_bytes > 0:
+            percent = min(100.0, round(downloaded_bytes / total_size_bytes * 100, 1))
+        file_path = _safe_track_file(job, track_id)
+        file_size = file_path.stat().st_size if file_path else 0
+        tracks.append(
+            JobTrackStatus(
+                id=track_id,
+                title=str(raw_track.get("title") or item.get("track_name") or "Untitled"),
+                artists=str(raw_track.get("artists") or item.get("artist_name") or ""),
+                album=str(raw_track.get("album") or item.get("album_name") or ""),
+                status=status,
+                downloaded_bytes=downloaded_bytes,
+                total_size_bytes=total_size_bytes,
+                progress_percent=percent,
+                speed_bytes_per_second=_bytes_from_mb(item.get("speed")),
+                error=str(item.get("error_message") or ""),
+                file_available=file_path is not None,
+                file_name=file_path.name if file_path else "",
+                file_size_bytes=file_size,
+            )
+        )
+    return tracks
+
+
 def status_payload(job: dict) -> JobStatusResponse:
     zip_size = store.zip_size(job)
     files = store.list_job_files(job)
@@ -81,6 +157,7 @@ def status_payload(job: dict) -> JobStatusResponse:
         files_deleted=bool(job.get("files_deleted")),
         progress=job.get("progress", {}),
         files=files,
+        tracks=_track_status_payload(job),
     )
 
 
@@ -226,6 +303,18 @@ def download_job(job_id: str, token: str) -> FileResponse:
     return FileResponse(zip_path, media_type="application/zip", filename=filename)
 
 
+@app.get("/api/jobs/{job_id}/tracks/{track_id}/download")
+def download_track(job_id: str, track_id: str, token: str) -> FileResponse:
+    job = require_job(job_id)
+    require_token(job, token)
+    if job["status"] not in {"completed", "failed"}:
+        raise HTTPException(status_code=409, detail="Track is not ready for download")
+    path = _safe_track_file(job, track_id)
+    if not path:
+        raise HTTPException(status_code=404, detail="Track file not found")
+    return FileResponse(path, media_type="application/octet-stream", filename=path.name)
+
+
 @app.delete("/api/jobs/{job_id}/files", response_model=JobStatusResponse)
 def delete_job_files(job_id: str, payload: TokenPayload) -> JobStatusResponse:
     job = require_job(job_id)
@@ -248,4 +337,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

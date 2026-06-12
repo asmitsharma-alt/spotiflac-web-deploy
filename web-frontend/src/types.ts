@@ -49,6 +49,21 @@ export type JobStatus = {
     queue?: Array<{ id: string; track_name: string; artist_name: string; status: string; progress: number; total_size: number; speed: number }>;
   };
   files: Array<{ name: string; size_bytes: number }>;
+  tracks: Array<{
+    id: string;
+    title: string;
+    artists: string;
+    album: string;
+    status: string;
+    downloaded_bytes: number;
+    total_size_bytes: number;
+    progress_percent: number;
+    speed_bytes_per_second: number;
+    error: string;
+    file_available: boolean;
+    file_name: string;
+    file_size_bytes: number;
+  }>;
 };
 
 export type JobRecord = {
@@ -56,4 +71,3 @@ export type JobRecord = {
   jobToken: string;
   collectionName: string;
 };
-

@@ -274,6 +274,93 @@ select:focus {
   color: #c7d0da;
 }
 
+.track-status-list {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.track-status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px auto;
+  gap: 0.75rem;
+  align-items: center;
+  border: 1px solid #202933;
+  border-radius: 8px;
+  padding: 0.7rem;
+  color: #c7d0da;
+}
+
+.track-status-main strong,
+.track-status-main small,
+.track-status-meta small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-status-main small,
+.track-status-meta small,
+.track-status-action span {
+  color: #98a4b1;
+  font-size: 0.86rem;
+}
+
+.meter {
+  height: 7px;
+  margin-top: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #0c1117;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: #1db954;
+  transition: width 180ms ease;
+}
+
+.track-status {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 0.25rem;
+  border: 1px solid #344150;
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  color: #d9e2eb;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.track-status.completed {
+  border-color: #1f7041;
+  color: #87f0af;
+}
+
+.track-status.downloading {
+  border-color: #2d609d;
+  color: #91c8ff;
+}
+
+.track-status.failed {
+  border-color: #75353b;
+  color: #ffb5bd;
+}
+
+.track-error {
+  color: #ffb5bd !important;
+}
+
+.compact {
+  min-height: 2.1rem;
+  padding: 0.45rem 0.65rem;
+}
+
 .event-log {
   margin-top: 1rem;
   border-top: 1px solid #202933;
@@ -316,5 +403,8 @@ select:focus {
   .track em {
     display: none;
   }
-}
 
+  .track-status-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -186,11 +186,13 @@ class DownloadManager:
                     break
             self.current_item_id, self.is_downloading = item_id, True
 
-    def update_progress(self, item_id: str, progress_mb: float, speed_mbps: float) -> None:
+    def update_progress(self, item_id: str, progress_mb: float, speed_mbps: float, total_size_mb: float = 0.0) -> None:
         with self._lock:
             for item in self._queue:
                 if item.id == item_id:
                     item.progress, item.speed = progress_mb, speed_mbps
+                    if total_size_mb > 0:
+                        item.total_size = total_size_mb
                     break
 
     def complete_download(self, item_id: str, filepath: str, final_size_mb: float) -> None:
@@ -454,6 +456,18 @@ class ProgressCallback:
     def __call__(self, current_bytes: int, total_bytes: int) -> None:
         current_bytes = max(0, current_bytes)
         total_bytes = total_bytes if total_bytes > 0 else None
+        now = time.time()
+        elapsed = now - self._last_refresh_time if self._last_refresh_time else 0.0
+        delta = current_bytes - self._last_reported_bytes
+        speed_mbps = (delta / (1024 * 1024) / elapsed) if elapsed > 0 and delta >= 0 else 0.0
+        DownloadManager().update_progress(
+            self._item_id,
+            current_bytes / (1024 * 1024),
+            speed_mbps,
+            (total_bytes or 0) / (1024 * 1024),
+        )
+        self._last_refresh_time = now
+        self._last_reported_bytes = current_bytes
         ProgressManager.enqueue_progress(self._item_id, self._track_name, current_bytes, total_bytes)
 
     @classmethod

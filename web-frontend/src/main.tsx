@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Download, Loader2, Music2, ShieldCheck, Trash2, XCircle } from "lucide-react";
-import { cancelJob, createJob, deleteJobFiles, downloadUrl, eventsUrl, fetchMetadata, getJob, getPublicConfig } from "./api";
+import { cancelJob, createJob, deleteJobFiles, downloadUrl, eventsUrl, fetchMetadata, getJob, getPublicConfig, trackDownloadUrl } from "./api";
 import type { JobRecord, JobStatus, MetadataResponse, PublicConfig } from "./types";
 import "./styles.css";
 
@@ -46,6 +46,15 @@ function formatBytes(bytes: number) {
     index += 1;
   }
   return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+}
+
+function formatTrackAmount(downloaded: number, total: number) {
+  if (total > 0) return `${formatBytes(downloaded)} / ${formatBytes(total)}`;
+  return downloaded > 0 ? formatBytes(downloaded) : "Not started";
+}
+
+function statusClass(status: string) {
+  return `track-status ${status.replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "queued"}`;
 }
 
 function App() {
@@ -246,11 +255,31 @@ function App() {
               )}
             </div>
           </div>
-          <div className="progress-list">
-            {(status.progress.queue || []).map((item) => (
-              <div className="progress-row" key={item.id}>
-                <span>{item.track_name}</span>
-                <strong>{item.status}</strong>
+          <div className="track-status-list">
+            {(status.tracks || []).map((track) => (
+              <div className="track-status-row" key={track.id}>
+                <div className="track-status-main">
+                  <strong>{track.title}</strong>
+                  <small>{track.artists}{track.album ? ` - ${track.album}` : ""}</small>
+                  <div className="meter" aria-label={`${track.title} progress`}>
+                    <span style={{ width: `${Math.max(0, Math.min(track.progress_percent, 100))}%` }} />
+                  </div>
+                </div>
+                <div className="track-status-meta">
+                  <span className={statusClass(track.status)}>{track.status}</span>
+                  <small>{formatTrackAmount(track.downloaded_bytes, track.total_size_bytes)}</small>
+                  {track.speed_bytes_per_second > 0 && <small>{formatBytes(track.speed_bytes_per_second)}/s</small>}
+                  {track.error && <small className="track-error">{track.error}</small>}
+                </div>
+                <div className="track-status-action">
+                  {track.file_available && !status.files_deleted ? (
+                    <a className="button compact" href={trackDownloadUrl(job.jobId, track.id, job.jobToken)}>
+                      <Download size={16} /> Song
+                    </a>
+                  ) : (
+                    <span>Waiting</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -279,4 +308,3 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>,
 );
-
