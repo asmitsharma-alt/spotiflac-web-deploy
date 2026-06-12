@@ -68,6 +68,7 @@ class DownloadOptions:
     post_download_command:   str             = ""
     tidal_custom_api:        str | None      = None
     timeout_s:               int | None       = None
+    include_featuring:       bool            = False
 
 
 def _build_provider(name: str, opts: DownloadOptions) -> BaseProvider | None:

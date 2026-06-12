@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+data
+downloads
+dist
+build
+*.egg-info
+web-frontend/node_modules
+web-frontend/dist
+web-frontend/.netlify

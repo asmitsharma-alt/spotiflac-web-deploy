@@ -34,6 +34,8 @@ classifiers = [
 
 dependencies = [
     "httpx[http2]>=0.27.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
     "mutagen>=1.47.0",
     "pydantic>=2.7.0",
     "cryptography>=42.0.0",
@@ -54,6 +56,7 @@ dependencies = [
 
 [project.scripts]
 spotiflac = "SpotiFLAC.launcher:main"
+spotiflac-web = "SpotiFLAC.web.api:main"
 
 [tool.setuptools]
 packages = { find = { include = ["SpotiFLAC*"] } }

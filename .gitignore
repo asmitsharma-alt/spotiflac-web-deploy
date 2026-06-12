@@ -9,3 +9,8 @@ temp/
 
 /dist
 /downloads
+/data
+/uv.lock
+/web-frontend/dist
+/web-frontend/node_modules
+/web-frontend/tsconfig.tsbuildinfo
